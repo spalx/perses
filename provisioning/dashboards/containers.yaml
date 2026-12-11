@@ -10,6 +10,18 @@ spec:
   variables:
   - kind: ListVariable
     spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
+  - kind: ListVariable
+    spec:
       name: instance
       display:
         name: Host
@@ -20,7 +32,7 @@ spec:
         spec:
           labelName: instance
           matchers:
-          - container_last_seen
+          - container_last_seen{product=~"$product"}
   panels:
     cpu:
       kind: Panel
@@ -40,7 +52,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (name) (rate(container_cpu_usage_seconds_total{instance="$instance", name!=""}[5m]))
+                query: sum by (name) (rate(container_cpu_usage_seconds_total{product=~"$product", instance="$instance", name!=""}[5m]))
                 seriesNameFormat: '{{name}}'
     memory:
       kind: Panel
@@ -59,7 +71,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (name) (container_memory_working_set_bytes{instance="$instance", name!=""})
+                query: sum by (name) (container_memory_working_set_bytes{product=~"$product", instance="$instance", name!=""})
                 seriesNameFormat: '{{name}}'
     network_received:
       kind: Panel
@@ -78,7 +90,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (name) (rate(container_network_receive_bytes_total{instance="$instance", name!=""}[5m]))
+                query: sum by (name) (rate(container_network_receive_bytes_total{product=~"$product", instance="$instance", name!=""}[5m]))
                 seriesNameFormat: '{{name}}'
     network_sent:
       kind: Panel
@@ -97,7 +109,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (name) (rate(container_network_transmit_bytes_total{instance="$instance", name!=""}[5m]))
+                query: sum by (name) (rate(container_network_transmit_bytes_total{product=~"$product", instance="$instance", name!=""}[5m]))
                 seriesNameFormat: '{{name}}'
   layouts:
   - kind: Grid

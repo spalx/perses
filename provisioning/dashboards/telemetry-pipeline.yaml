@@ -7,6 +7,19 @@ spec:
     name: Telemetry pipeline
   duration: 1h
   refreshInterval: 1m
+  variables:
+  - kind: ListVariable
+    spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
   panels:
     received:
       kind: Panel
@@ -26,21 +39,21 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum(rate({__name__=~"otelcol_receiver_accepted_spans(_total)?",job="otel-collector"}[5m]))'
+                query: 'sum(rate({product=~"$product", __name__=~"otelcol_receiver_accepted_spans(_total)?",job="otel-collector"}[5m]))'
                 seriesNameFormat: 'spans'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum(rate({__name__=~"otelcol_receiver_accepted_metric_points(_total)?",job="otel-collector"}[5m]))'
+                query: 'sum(rate({product=~"$product", __name__=~"otelcol_receiver_accepted_metric_points(_total)?",job="otel-collector"}[5m]))'
                 seriesNameFormat: 'metric points'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum(rate({__name__=~"otelcol_receiver_accepted_log_records(_total)?",job="otel-collector"}[5m]))'
+                query: 'sum(rate({product=~"$product", __name__=~"otelcol_receiver_accepted_log_records(_total)?",job="otel-collector"}[5m]))'
                 seriesNameFormat: 'log records'
     refused:
       kind: Panel
@@ -60,21 +73,21 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job) (rate({__name__=~"otelcol_receiver_refused_spans(_total)?"}[5m])) + sum by (job) (rate({__name__=~"otelcol_receiver_failed_spans(_total)?"}[5m]))'
+                query: 'sum by (job) (rate({product=~"$product", __name__=~"otelcol_receiver_refused_spans(_total)?"}[5m])) + sum by (job) (rate({product=~"$product", __name__=~"otelcol_receiver_failed_spans(_total)?"}[5m]))'
                 seriesNameFormat: '{{job}} spans'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job) (rate({__name__=~"otelcol_receiver_refused_metric_points(_total)?"}[5m])) + sum by (job) (rate({__name__=~"otelcol_receiver_failed_metric_points(_total)?"}[5m]))'
+                query: 'sum by (job) (rate({product=~"$product", __name__=~"otelcol_receiver_refused_metric_points(_total)?"}[5m])) + sum by (job) (rate({product=~"$product", __name__=~"otelcol_receiver_failed_metric_points(_total)?"}[5m]))'
                 seriesNameFormat: '{{job}} metric points'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job) (rate({__name__=~"otelcol_receiver_refused_log_records(_total)?"}[5m])) + sum by (job) (rate({__name__=~"otelcol_receiver_failed_log_records(_total)?"}[5m]))'
+                query: 'sum by (job) (rate({product=~"$product", __name__=~"otelcol_receiver_refused_log_records(_total)?"}[5m])) + sum by (job) (rate({product=~"$product", __name__=~"otelcol_receiver_failed_log_records(_total)?"}[5m]))'
                 seriesNameFormat: '{{job}} log records'
     sent:
       kind: Panel
@@ -94,21 +107,21 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_spans(_total)?"}[5m]))'
+                query: 'sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_spans(_total)?"}[5m]))'
                 seriesNameFormat: '{{job}} {{exporter}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_metric_points(_total)?"}[5m]))'
+                query: 'sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_metric_points(_total)?"}[5m]))'
                 seriesNameFormat: '{{job}} {{exporter}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_log_records(_total)?"}[5m]))'
+                query: 'sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_log_records(_total)?"}[5m]))'
                 seriesNameFormat: '{{job}} {{exporter}}'
     dropped:
       kind: Panel
@@ -128,28 +141,28 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '(sum by (job, exporter) (rate({__name__=~"otelcol_exporter_send_failed_spans(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_spans(_total)?"}[5m]))) + (sum by (job, exporter) (rate({__name__=~"otelcol_exporter_enqueue_failed_spans(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_spans(_total)?"}[5m])))'
+                query: '(sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_send_failed_spans(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_spans(_total)?"}[5m]))) + (sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_enqueue_failed_spans(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_spans(_total)?"}[5m])))'
                 seriesNameFormat: '{{job}} {{exporter}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '(sum by (job, exporter) (rate({__name__=~"otelcol_exporter_send_failed_metric_points(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_metric_points(_total)?"}[5m]))) + (sum by (job, exporter) (rate({__name__=~"otelcol_exporter_enqueue_failed_metric_points(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_metric_points(_total)?"}[5m])))'
+                query: '(sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_send_failed_metric_points(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_metric_points(_total)?"}[5m]))) + (sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_enqueue_failed_metric_points(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_metric_points(_total)?"}[5m])))'
                 seriesNameFormat: '{{job}} {{exporter}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '(sum by (job, exporter) (rate({__name__=~"otelcol_exporter_send_failed_log_records(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_log_records(_total)?"}[5m]))) + (sum by (job, exporter) (rate({__name__=~"otelcol_exporter_enqueue_failed_log_records(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({__name__=~"otelcol_exporter_sent_log_records(_total)?"}[5m])))'
+                query: '(sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_send_failed_log_records(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_log_records(_total)?"}[5m]))) + (sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_enqueue_failed_log_records(_total)?"}[5m])) or 0 * sum by (job, exporter) (rate({product=~"$product", __name__=~"otelcol_exporter_sent_log_records(_total)?"}[5m])))'
                 seriesNameFormat: '{{job}} {{exporter}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'label_replace(sum by (job) (rate({__name__=~"jaeger_storage_bulk_index_errors(_total)?"}[5m])), "exporter", "jaeger_storage_exporter", "", "")'
+                query: 'label_replace(sum by (job) (rate({product=~"$product", __name__=~"jaeger_storage_bulk_index_errors(_total)?"}[5m])), "exporter", "jaeger_storage_exporter", "", "")'
                 seriesNameFormat: '{{job}} {{exporter}} (store writes)'
     queue:
       kind: Panel
@@ -169,7 +182,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max by (job, exporter) (otelcol_exporter_queue_size / otelcol_exporter_queue_capacity)'
+                query: 'max by (job, exporter) (otelcol_exporter_queue_size{product=~"$product"} / otelcol_exporter_queue_capacity{product=~"$product"})'
                 seriesNameFormat: '{{job}} {{exporter}}'
     up:
       kind: Panel
@@ -189,7 +202,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'up{job=~"otel-collector|jaeger|prometheus"}'
+                query: 'up{product=~"$product", job=~"otel-collector|jaeger|prometheus"}'
                 seriesNameFormat: '{{job}}'
     collector_memory:
       kind: Panel
@@ -209,14 +222,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'otelcol_process_runtime_heap_alloc_bytes{job="otel-collector"}'
+                query: 'otelcol_process_runtime_heap_alloc_bytes{product=~"$product", job="otel-collector"}'
                 seriesNameFormat: 'heap in use'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'otelcol_process_memory_rss{job="otel-collector"}'
+                query: 'otelcol_process_memory_rss{product=~"$product", job="otel-collector"}'
                 seriesNameFormat: 'resident'
     prometheus_samples:
       kind: Panel
@@ -236,7 +249,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'rate(prometheus_tsdb_head_samples_appended_total{job="prometheus"}[5m])'
+                query: 'rate(prometheus_tsdb_head_samples_appended_total{product=~"$product", job="prometheus"}[5m])'
                 seriesNameFormat: '{{type}}'
     prometheus_errors:
       kind: Panel
@@ -256,14 +269,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum(rate(prometheus_rule_evaluation_failures_total{job="prometheus"}[5m]))'
+                query: 'sum(rate(prometheus_rule_evaluation_failures_total{product=~"$product", job="prometheus"}[5m]))'
                 seriesNameFormat: 'rule evaluation failures'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum(rate(prometheus_notifications_errors_total{job="prometheus"}[5m])) + sum(rate(prometheus_notifications_dropped_total{job="prometheus"}[5m]))'
+                query: 'sum(rate(prometheus_notifications_errors_total{product=~"$product", job="prometheus"}[5m])) + sum(rate(prometheus_notifications_dropped_total{product=~"$product", job="prometheus"}[5m]))'
                 seriesNameFormat: 'alert notification errors'
     opensearch_status:
       kind: Panel
@@ -283,14 +296,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(elasticsearch_cluster_health_status{color="yellow"}) + 2 * max(elasticsearch_cluster_health_status{color="red"})'
+                query: 'max(elasticsearch_cluster_health_status{product=~"$product", color="yellow"}) + 2 * max(elasticsearch_cluster_health_status{product=~"$product", color="red"})'
                 seriesNameFormat: 'status'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(elasticsearch_scrape_success{collector="cluster-info"})'
+                query: 'max(elasticsearch_scrape_success{product=~"$product", collector="cluster-info"})'
                 seriesNameFormat: 'reachable'
     opensearch_disk:
       kind: Panel
@@ -310,21 +323,21 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(1 - elasticsearch_filesystem_data_available_bytes / elasticsearch_filesystem_data_size_bytes)'
+                query: 'max(1 - elasticsearch_filesystem_data_available_bytes{product=~"$product"} / elasticsearch_filesystem_data_size_bytes{product=~"$product"})'
                 seriesNameFormat: 'used'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(elasticsearch_clustersettings_allocation_watermark_high_ratio)'
+                query: 'max(elasticsearch_clustersettings_allocation_watermark_high_ratio{product=~"$product"})'
                 seriesNameFormat: 'high watermark'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(elasticsearch_clustersettings_allocation_watermark_flood_stage_ratio)'
+                query: 'max(elasticsearch_clustersettings_allocation_watermark_flood_stage_ratio{product=~"$product"})'
                 seriesNameFormat: 'flood stage'
     opensearch_heap:
       kind: Panel
@@ -344,14 +357,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(elasticsearch_jvm_memory_used_bytes{area="heap"})'
+                query: 'max(elasticsearch_jvm_memory_used_bytes{product=~"$product", area="heap"})'
                 seriesNameFormat: 'used'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(elasticsearch_jvm_memory_max_bytes{area="heap"})'
+                query: 'max(elasticsearch_jvm_memory_max_bytes{product=~"$product", area="heap"})'
                 seriesNameFormat: 'max'
     opensearch_housekeeping:
       kind: Panel
@@ -371,7 +384,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'time() - max(max_over_time(opensearch_housekeeping_last_success_timestamp_seconds[30d]))'
+                query: 'time() - max(max_over_time(opensearch_housekeeping_last_success_timestamp_seconds{product=~"$product"}[30d]))'
                 seriesNameFormat: 'since last success'
   layouts:
   - kind: Grid

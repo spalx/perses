@@ -10,6 +10,18 @@ spec:
   variables:
   - kind: ListVariable
     spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
+  - kind: ListVariable
+    spec:
       name: service
       display:
         name: Service
@@ -21,7 +33,7 @@ spec:
         spec:
           labelName: job
           matchers:
-          - nodejs_eventloop_utilization_ratio
+          - nodejs_eventloop_utilization_ratio{product=~"$product"}
   - kind: ListVariable
     spec:
       name: endpoint
@@ -35,7 +47,7 @@ spec:
         spec:
           labelName: http_route
           matchers:
-          - 'http_server_request_duration_seconds_count{job=~"$service"}'
+          - 'http_server_request_duration_seconds_count{product=~"$product", job=~"$service"}'
   panels:
     requests:
       kind: Panel
@@ -54,7 +66,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (job) (rate(http_server_request_duration_seconds_count{job=~"$service"}[5m]))
+                query: sum by (job) (rate(http_server_request_duration_seconds_count{product=~"$product", job=~"$service"}[5m]))
                 seriesNameFormat: '{{job}}'
     errors:
       kind: Panel
@@ -74,7 +86,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: (sum by (job) (rate(http_server_request_duration_seconds_count{job=~"$service",http_response_status_code=~"5.."}[5m]))
+                query: (sum by (job) (rate(http_server_request_duration_seconds_count{product=~"$product", job=~"$service",http_response_status_code=~"5.."}[5m]))
                   or 0 * sum by (job) (rate(http_server_request_duration_seconds_count{job=~"$service"}[5m]))) / sum by (job)
                   (rate(http_server_request_duration_seconds_count{job=~"$service"}[5m]))
                 seriesNameFormat: '{{job}}'
@@ -95,7 +107,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: histogram_quantile(0.5, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{job=~"$service"}[5m])))
+                query: histogram_quantile(0.5, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{product=~"$product", job=~"$service"}[5m])))
                 seriesNameFormat: '{{job}}'
     latency_p95:
       kind: Panel
@@ -114,7 +126,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: histogram_quantile(0.95, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{job=~"$service"}[5m])))
+                query: histogram_quantile(0.95, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{product=~"$product", job=~"$service"}[5m])))
                 seriesNameFormat: '{{job}}'
     latency_p99:
       kind: Panel
@@ -133,7 +145,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: histogram_quantile(0.99, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{job=~"$service"}[5m])))
+                query: histogram_quantile(0.99, sum by (job, le) (rate(http_server_request_duration_seconds_bucket{product=~"$product", job=~"$service"}[5m])))
                 seriesNameFormat: '{{job}}'
     internal_call_failures:
       kind: Panel
@@ -153,7 +165,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (job, action) (rate(transport_calls_total{job=~"$service",outcome="server_error"}[5m]))
+                query: sum by (job, action) (rate(transport_calls_total{product=~"$product", job=~"$service",outcome="server_error"}[5m]))
                 seriesNameFormat: '{{job}} {{action}}'
     endpoint_requests:
       kind: Panel
@@ -173,7 +185,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'topk(10, sum by (job, http_route) (rate(http_server_request_duration_seconds_count{job=~"$service",http_route!="",http_route=~"$endpoint"}[5m])))'
+                query: 'topk(10, sum by (job, http_route) (rate(http_server_request_duration_seconds_count{product=~"$product", job=~"$service",http_route!="",http_route=~"$endpoint"}[5m])))'
                 seriesNameFormat: '{{job}} {{http_route}}'
     endpoint_errors:
       kind: Panel
@@ -193,7 +205,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '(sum by (job, http_route) (rate(http_server_request_duration_seconds_count{job=~"$service",http_route!="",http_route=~"$endpoint",http_response_status_code=~"5.."}[5m])) or 0 * sum by (job, http_route) (rate(http_server_request_duration_seconds_count{job=~"$service",http_route!="",http_route=~"$endpoint"}[5m]))) / sum by (job, http_route) (rate(http_server_request_duration_seconds_count{job=~"$service",http_route!="",http_route=~"$endpoint"}[5m]))'
+                query: '(sum by (job, http_route) (rate(http_server_request_duration_seconds_count{product=~"$product", job=~"$service",http_route!="",http_route=~"$endpoint",http_response_status_code=~"5.."}[5m])) or 0 * sum by (job, http_route) (rate(http_server_request_duration_seconds_count{product=~"$product", job=~"$service",http_route!="",http_route=~"$endpoint"}[5m]))) / sum by (job, http_route) (rate(http_server_request_duration_seconds_count{product=~"$product", job=~"$service",http_route!="",http_route=~"$endpoint"}[5m]))'
                 seriesNameFormat: '{{job}} {{http_route}}'
     endpoint_latency_p95:
       kind: Panel
@@ -213,7 +225,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'topk(10, histogram_quantile(0.95, sum by (job, http_route, le) (rate(http_server_request_duration_seconds_bucket{job=~"$service",http_route!="",http_route=~"$endpoint"}[5m]))))'
+                query: 'topk(10, histogram_quantile(0.95, sum by (job, http_route, le) (rate(http_server_request_duration_seconds_bucket{product=~"$product", job=~"$service",http_route!="",http_route=~"$endpoint"}[5m]))))'
                 seriesNameFormat: '{{job}} {{http_route}}'
     log_lines:
       kind: Panel
@@ -232,7 +244,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, log_severity) (rate(log_records_total{job=~"$service"}[5m])) * 60'
+                query: 'sum by (job, log_severity) (rate(log_records_total{product=~"$product", job=~"$service"}[5m])) * 60'
                 seriesNameFormat: '{{job}} {{log_severity}}'
     error_log_lines:
       kind: Panel
@@ -252,14 +264,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job) (increase(log_records_total{job=~"$service",log_severity=~"ERROR|FATAL"}[10m]))'
+                query: 'sum by (job) (increase(log_records_total{product=~"$product", job=~"$service",log_severity=~"ERROR|FATAL"}[10m]))'
                 seriesNameFormat: '{{job}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job) (increase(log_records_total{job=~"$service",log_severity=~"ERROR|FATAL"}[10m] offset 1d))'
+                query: 'sum by (job) (increase(log_records_total{product=~"$product", job=~"$service",log_severity=~"ERROR|FATAL"}[10m] offset 1d))'
                 seriesNameFormat: '{{job}} a day earlier'
   layouts:
   - kind: Grid

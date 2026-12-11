@@ -7,6 +7,19 @@ spec:
     name: Kafka
   duration: 1h
   refreshInterval: 1m
+  variables:
+  - kind: ListVariable
+    spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
   panels:
     lag:
       kind: Panel
@@ -26,7 +39,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (consumergroup, topic) (kafka_consumergroup_lag_sum)'
+                query: 'sum by (consumergroup, topic) (kafka_consumergroup_lag_sum{product=~"$product"})'
                 seriesNameFormat: '{{consumergroup}} {{topic}}'
     consumed:
       kind: Panel
@@ -46,7 +59,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (consumergroup, topic) (rate(kafka_consumergroup_current_offset_sum[5m]))'
+                query: 'sum by (consumergroup, topic) (rate(kafka_consumergroup_current_offset_sum{product=~"$product"}[5m]))'
                 seriesNameFormat: '{{consumergroup}} {{topic}}'
     produced:
       kind: Panel
@@ -66,7 +79,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (topic) (rate(kafka_topic_partition_current_offset{topic!~"__.*"}[5m]))'
+                query: 'sum by (topic) (rate(kafka_topic_partition_current_offset{product=~"$product", topic!~"__.*"}[5m]))'
                 seriesNameFormat: '{{topic}}'
     brokers:
       kind: Panel
@@ -86,7 +99,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max(kafka_brokers)'
+                query: 'max(kafka_brokers{product=~"$product"})'
                 seriesNameFormat: 'brokers'
     failed:
       kind: Panel
@@ -106,7 +119,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '60 * sum by (job, action, outcome) (rate(transport_events_consumed_total{outcome!="ok"}[5m]))'
+                query: '60 * sum by (job, action, outcome) (rate(transport_events_consumed_total{product=~"$product", outcome!="ok"}[5m]))'
                 seriesNameFormat: '{{job}} {{action}} {{outcome}}'
   layouts:
   - kind: Grid

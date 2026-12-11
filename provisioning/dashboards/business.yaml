@@ -7,6 +7,19 @@ spec:
     name: Business
   duration: 24h
   refreshInterval: 1m
+  variables:
+  - kind: ListVariable
+    spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
   panels:
     charges:
       kind: Panel
@@ -26,7 +39,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (outcome) (rate(billing_charges_total[5m])) * 60'
+                query: 'sum by (outcome) (rate(billing_charges_total{product=~"$product"}[5m])) * 60'
                 seriesNameFormat: '{{outcome}}'
     declines:
       kind: Panel
@@ -46,7 +59,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (decline_kind) (rate(billing_charges_total{outcome="declined"}[5m])) * 60'
+                query: 'sum by (decline_kind) (rate(billing_charges_total{product=~"$product", outcome="declined"}[5m])) * 60'
                 seriesNameFormat: '{{decline_kind}}'
     decline_share:
       kind: Panel
@@ -66,7 +79,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '(sum(rate(billing_charges_total{outcome="declined"}[30m])) or 0 * sum(rate(billing_charges_total[30m]))) / sum(rate(billing_charges_total[30m]))'
+                query: '(sum(rate(billing_charges_total{product=~"$product", outcome="declined"}[30m])) or 0 * sum(rate(billing_charges_total{product=~"$product"}[30m]))) / sum(rate(billing_charges_total{product=~"$product"}[30m]))'
                 seriesNameFormat: 'declined'
     gateway_latency:
       kind: Panel
@@ -86,7 +99,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.95, sum by (outcome, le) (rate(billing_charge_duration_seconds_bucket[5m])))'
+                query: 'histogram_quantile(0.95, sum by (outcome, le) (rate(billing_charge_duration_seconds_bucket{product=~"$product"}[5m])))'
                 seriesNameFormat: '{{outcome}}'
     unsettled:
       kind: Panel
@@ -106,7 +119,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max by (status) (billing_charges_unsettled)'
+                query: 'max by (status) (billing_charges_unsettled{product=~"$product"})'
                 seriesNameFormat: '{{status}}'
     unsettled_age:
       kind: Panel
@@ -126,7 +139,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max by (status) (billing_charges_unsettled_oldest_age_seconds)'
+                query: 'max by (status) (billing_charges_unsettled_oldest_age_seconds{product=~"$product"})'
                 seriesNameFormat: '{{status}}'
     reconciled:
       kind: Panel
@@ -146,7 +159,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (result) (increase(billing_charges_reconciled_total[1h]))'
+                query: 'sum by (result) (increase(billing_charges_reconciled_total{product=~"$product"}[1h]))'
                 seriesNameFormat: '{{result}}'
     carrier_ops:
       kind: Panel
@@ -166,7 +179,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (provider, operation, outcome) (increase(sim_provider_operations_total[1h] anchored))'
+                query: 'sum by (provider, operation, outcome) (increase(sim_provider_operations_total{product=~"$product"}[1h] anchored))'
                 seriesNameFormat: '{{provider}} {{operation}} {{outcome}}'
     carrier_failures:
       kind: Panel
@@ -186,7 +199,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (provider, operation) (increase(sim_provider_operations_total{outcome="failure"}[1h] anchored))'
+                query: 'sum by (provider, operation) (increase(sim_provider_operations_total{product=~"$product", outcome="failure"}[1h] anchored))'
                 seriesNameFormat: '{{provider}} {{operation}}'
     carrier_latency:
       kind: Panel
@@ -206,7 +219,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.95, sum by (provider, operation, le) (rate(sim_provider_operation_duration_seconds_bucket[5m])))'
+                query: 'histogram_quantile(0.95, sum by (provider, operation, le) (rate(sim_provider_operation_duration_seconds_bucket{product=~"$product"}[5m])))'
                 seriesNameFormat: '{{provider}} {{operation}}'
     sms:
       kind: Panel
@@ -226,7 +239,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (outcome) (rate(sms_messages_total[5m])) * 60'
+                query: 'sum by (outcome) (rate(sms_messages_total{product=~"$product"}[5m])) * 60'
                 seriesNameFormat: '{{outcome}}'
     email:
       kind: Panel
@@ -246,7 +259,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (outcome) (rate(email_messages_total[5m])) * 60'
+                query: 'sum by (outcome) (rate(email_messages_total{product=~"$product"}[5m])) * 60'
                 seriesNameFormat: '{{outcome}}'
     send_latency:
       kind: Panel
@@ -266,14 +279,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.95, sum by (provider, le) (rate(sms_send_duration_seconds_bucket[5m])))'
+                query: 'histogram_quantile(0.95, sum by (provider, le) (rate(sms_send_duration_seconds_bucket{product=~"$product"}[5m])))'
                 seriesNameFormat: 'sms {{provider}}'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.95, sum by (provider, le) (rate(email_send_duration_seconds_bucket[5m])))'
+                query: 'histogram_quantile(0.95, sum by (provider, le) (rate(email_send_duration_seconds_bucket{product=~"$product"}[5m])))'
                 seriesNameFormat: 'email {{provider}}'
   layouts:
   - kind: Grid

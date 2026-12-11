@@ -10,6 +10,18 @@ spec:
   variables:
   - kind: ListVariable
     spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
+  - kind: ListVariable
+    spec:
       name: instance
       display:
         name: Host
@@ -20,7 +32,7 @@ spec:
         spec:
           labelName: instance
           matchers:
-          - node_uname_info
+          - node_uname_info{product=~"$product"}
   panels:
     cpu:
       kind: Panel
@@ -39,7 +51,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (instance) (rate(node_cpu_seconds_total{instance="$instance", mode!="idle"}[5m])) / sum by (instance) (rate(node_cpu_seconds_total{instance="$instance"}[5m]))
+                query: sum by (instance) (rate(node_cpu_seconds_total{product=~"$product", instance="$instance", mode!="idle"}[5m])) / sum by (instance) (rate(node_cpu_seconds_total{product=~"$product", instance="$instance"}[5m]))
                 seriesNameFormat: CPU
     memory:
       kind: Panel
@@ -58,7 +70,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 1 - node_memory_MemAvailable_bytes{instance="$instance"} / node_memory_MemTotal_bytes{instance="$instance"}
+                query: 1 - node_memory_MemAvailable_bytes{product=~"$product", instance="$instance"} / node_memory_MemTotal_bytes{product=~"$product", instance="$instance"}
                 seriesNameFormat: memory
     filesystem:
       kind: Panel
@@ -77,7 +89,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: node_filesystem_avail_bytes{instance="$instance", fstype!~"tmpfs|overlay|squashfs"}
+                query: node_filesystem_avail_bytes{product=~"$product", instance="$instance", fstype!~"tmpfs|overlay|squashfs"}
                 seriesNameFormat: '{{mountpoint}}'
     network:
       kind: Panel
@@ -96,14 +108,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (device) (rate(node_network_receive_bytes_total{instance="$instance", device!~"lo|veth.*|br-.*|docker.*"}[5m]))
+                query: sum by (device) (rate(node_network_receive_bytes_total{product=~"$product", instance="$instance", device!~"lo|veth.*|br-.*|docker.*"}[5m]))
                 seriesNameFormat: '{{device}} received'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (device) (rate(node_network_transmit_bytes_total{instance="$instance", device!~"lo|veth.*|br-.*|docker.*"}[5m]))
+                query: sum by (device) (rate(node_network_transmit_bytes_total{product=~"$product", instance="$instance", device!~"lo|veth.*|br-.*|docker.*"}[5m]))
                 seriesNameFormat: '{{device}} sent'
   layouts:
   - kind: Grid

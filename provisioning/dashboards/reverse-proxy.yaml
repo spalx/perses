@@ -10,6 +10,18 @@ spec:
   variables:
   - kind: ListVariable
     spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
+  - kind: ListVariable
+    spec:
       name: host
       display:
         name: Host
@@ -21,7 +33,7 @@ spec:
         spec:
           labelName: host
           matchers:
-          - http_server_edge_requests_total
+          - http_server_edge_requests_total{product=~"$product"}
   panels:
     requests:
       kind: Panel
@@ -41,7 +53,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (host) (rate(http_server_edge_requests_total{host=~"$host"}[5m]))'
+                query: 'sum by (host) (rate(http_server_edge_requests_total{product=~"$product", host=~"$host"}[5m]))'
                 seriesNameFormat: '{{host}}'
     status_classes:
       kind: Panel
@@ -61,7 +73,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (host, class) (label_replace(rate(http_server_edge_requests_total{host=~"$host"}[5m]), "class", "${1}xx", "status", "([0-9]).*"))'
+                query: 'sum by (host, class) (label_replace(rate(http_server_edge_requests_total{product=~"$product", host=~"$host"}[5m]), "class", "${1}xx", "status", "([0-9]).*"))'
                 seriesNameFormat: '{{host}} {{class}}'
     errors:
       kind: Panel
@@ -81,7 +93,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: '(sum by (host) (rate(http_server_edge_requests_total{host=~"$host",status=~"5.."}[5m])) or 0 * sum by (host) (rate(http_server_edge_requests_total{host=~"$host"}[5m]))) / sum by (host) (rate(http_server_edge_requests_total{host=~"$host"}[5m]))'
+                query: '(sum by (host) (rate(http_server_edge_requests_total{product=~"$product", host=~"$host",status=~"5.."}[5m])) or 0 * sum by (host) (rate(http_server_edge_requests_total{product=~"$product", host=~"$host"}[5m]))) / sum by (host) (rate(http_server_edge_requests_total{product=~"$product", host=~"$host"}[5m]))'
                 seriesNameFormat: '{{host}}'
     latency_p50:
       kind: Panel
@@ -101,7 +113,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.5, sum by (host, le) (rate(http_server_edge_duration_seconds_bucket{host=~"$host"}[5m])))'
+                query: 'histogram_quantile(0.5, sum by (host, le) (rate(http_server_edge_duration_seconds_bucket{product=~"$product", host=~"$host"}[5m])))'
                 seriesNameFormat: '{{host}}'
     latency_p95:
       kind: Panel
@@ -121,7 +133,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.95, sum by (host, le) (rate(http_server_edge_duration_seconds_bucket{host=~"$host"}[5m])))'
+                query: 'histogram_quantile(0.95, sum by (host, le) (rate(http_server_edge_duration_seconds_bucket{product=~"$product", host=~"$host"}[5m])))'
                 seriesNameFormat: '{{host}}'
     latency_p99:
       kind: Panel
@@ -141,7 +153,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.99, sum by (host, le) (rate(http_server_edge_duration_seconds_bucket{host=~"$host"}[5m])))'
+                query: 'histogram_quantile(0.99, sum by (host, le) (rate(http_server_edge_duration_seconds_bucket{product=~"$product", host=~"$host"}[5m])))'
                 seriesNameFormat: '{{host}}'
   layouts:
   - kind: Grid

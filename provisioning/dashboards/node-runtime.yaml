@@ -10,6 +10,18 @@ spec:
   variables:
   - kind: ListVariable
     spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
+  - kind: ListVariable
+    spec:
       name: service
       display:
         name: Service
@@ -21,7 +33,7 @@ spec:
         spec:
           labelName: job
           matchers:
-          - nodejs_eventloop_utilization_ratio
+          - nodejs_eventloop_utilization_ratio{product=~"$product"}
   panels:
     eventloop_delay:
       kind: Panel
@@ -40,7 +52,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: max by (job) (nodejs_eventloop_delay_p99_seconds{job=~"$service"})
+                query: max by (job) (nodejs_eventloop_delay_p99_seconds{product=~"$product", job=~"$service"})
                 seriesNameFormat: '{{job}}'
     eventloop_utilization:
       kind: Panel
@@ -59,7 +71,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: avg by (job) (nodejs_eventloop_utilization_ratio{job=~"$service"})
+                query: avg by (job) (nodejs_eventloop_utilization_ratio{product=~"$product", job=~"$service"})
                 seriesNameFormat: '{{job}}'
     heap_used:
       kind: Panel
@@ -78,7 +90,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (job) (v8js_memory_heap_used_bytes{job=~"$service"})
+                query: sum by (job) (v8js_memory_heap_used_bytes{product=~"$product", job=~"$service"})
                 seriesNameFormat: '{{job}}'
     gc_time:
       kind: Panel
@@ -97,7 +109,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: sum by (job) (rate(v8js_gc_duration_seconds_sum{job=~"$service"}[5m]))
+                query: sum by (job) (rate(v8js_gc_duration_seconds_sum{product=~"$product", job=~"$service"}[5m]))
                 seriesNameFormat: '{{job}}'
   layouts:
   - kind: Grid

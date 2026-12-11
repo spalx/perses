@@ -10,6 +10,18 @@ spec:
   variables:
   - kind: ListVariable
     spec:
+      name: product
+      display:
+        name: Product
+      allowMultiple: false
+      allowAllValue: true
+      customAllValue: .*
+      plugin:
+        kind: PrometheusLabelValuesVariable
+        spec:
+          labelName: product
+  - kind: ListVariable
+    spec:
       name: service
       display:
         name: Service
@@ -21,7 +33,7 @@ spec:
         spec:
           labelName: job
           matchers:
-          - bullmq_queue_jobs
+          - bullmq_queue_jobs{product=~"$product"}
   panels:
     waiting:
       kind: Panel
@@ -41,7 +53,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, queue) (max by (job, queue, state) (bullmq_queue_jobs{job=~"$service",state=~"waiting|prioritized"}))'
+                query: 'sum by (job, queue) (max by (job, queue, state) (bullmq_queue_jobs{product=~"$product", job=~"$service",state=~"waiting|prioritized"}))'
                 seriesNameFormat: '{{job}} {{queue}}'
     active:
       kind: Panel
@@ -61,7 +73,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, queue) (max by (job, queue, state) (bullmq_queue_jobs{job=~"$service",state=~"active"}))'
+                query: 'sum by (job, queue) (max by (job, queue, state) (bullmq_queue_jobs{product=~"$product", job=~"$service",state=~"active"}))'
                 seriesNameFormat: '{{job}} {{queue}}'
     delayed:
       kind: Panel
@@ -81,7 +93,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, queue) (max by (job, queue, state) (bullmq_queue_jobs{job=~"$service",state=~"delayed"}))'
+                query: 'sum by (job, queue) (max by (job, queue, state) (bullmq_queue_jobs{product=~"$product", job=~"$service",state=~"delayed"}))'
                 seriesNameFormat: '{{job}} {{queue}}'
     completed:
       kind: Panel
@@ -101,7 +113,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, queue) (rate(bullmq_jobs_processed_total{job=~"$service",outcome="completed"}[5m])) * 60'
+                query: 'sum by (job, queue) (rate(bullmq_jobs_processed_total{product=~"$product", job=~"$service",outcome="completed"}[5m])) * 60'
                 seriesNameFormat: '{{job}} {{queue}}'
     failed:
       kind: Panel
@@ -121,14 +133,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, queue) (rate(bullmq_jobs_processed_total{job=~"$service",outcome="failed"}[5m])) * 60 or 0 * sum by (job, queue) (rate(bullmq_jobs_processed_total{job=~"$service"}[5m]))'
+                query: 'sum by (job, queue) (rate(bullmq_jobs_processed_total{product=~"$product", job=~"$service",outcome="failed"}[5m])) * 60 or 0 * sum by (job, queue) (rate(bullmq_jobs_processed_total{product=~"$product", job=~"$service"}[5m]))'
                 seriesNameFormat: '{{job}} {{queue}} failed'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job, queue) (rate(bullmq_jobs_processed_total{job=~"$service",outcome="retried"}[5m])) * 60 or 0 * sum by (job, queue) (rate(bullmq_jobs_processed_total{job=~"$service"}[5m]))'
+                query: 'sum by (job, queue) (rate(bullmq_jobs_processed_total{product=~"$product", job=~"$service",outcome="retried"}[5m])) * 60 or 0 * sum by (job, queue) (rate(bullmq_jobs_processed_total{product=~"$product", job=~"$service"}[5m]))'
                 seriesNameFormat: '{{job}} {{queue}} retried'
     duration_p50:
       kind: Panel
@@ -148,7 +160,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.5, sum by (job, queue, le) (rate(bullmq_job_duration_seconds_bucket{job=~"$service"}[5m])))'
+                query: 'histogram_quantile(0.5, sum by (job, queue, le) (rate(bullmq_job_duration_seconds_bucket{product=~"$product", job=~"$service"}[5m])))'
                 seriesNameFormat: '{{job}} {{queue}}'
     duration_p95:
       kind: Panel
@@ -168,7 +180,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'histogram_quantile(0.95, sum by (job, queue, le) (rate(bullmq_job_duration_seconds_bucket{job=~"$service"}[5m])))'
+                query: 'histogram_quantile(0.95, sum by (job, queue, le) (rate(bullmq_job_duration_seconds_bucket{product=~"$product", job=~"$service"}[5m])))'
                 seriesNameFormat: '{{job}} {{queue}}'
     redis_memory:
       kind: Panel
@@ -188,14 +200,14 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max by (job) (redis_memory_used_bytes{job=~"$service"})'
+                query: 'max by (job) (redis_memory_used_bytes{product=~"$product", job=~"$service"})'
                 seriesNameFormat: '{{job}} used'
         - kind: TimeSeriesQuery
           spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'max by (job) (redis_memory_max_bytes{job=~"$service"}) > 0'
+                query: 'max by (job) (redis_memory_max_bytes{product=~"$product", job=~"$service"}) > 0'
                 seriesNameFormat: '{{job}} limit'
     redis_evictions:
       kind: Panel
@@ -215,7 +227,7 @@ spec:
             plugin:
               kind: PrometheusTimeSeriesQuery
               spec:
-                query: 'sum by (job) (rate(redis_keys_evicted_total{job=~"$service"}[5m])) * 60'
+                query: 'sum by (job) (rate(redis_keys_evicted_total{product=~"$product", job=~"$service"}[5m])) * 60'
                 seriesNameFormat: '{{job}}'
   layouts:
   - kind: Grid
